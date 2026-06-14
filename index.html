@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Zuko - Senin Yapay Zeka Arkadaşın</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#d85a30">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Zuko">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overscroll-behavior: none; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f0f2f5;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .app {
+    width: 100%;
+    max-width: 600px;
+    height: 100vh;
+    height: 100dvh;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  @media (min-width: 601px) {
+    .app {
+      max-height: 800px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    }
+  }
+  header {
+    background: #d85a30;
+    color: #fff;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  header .avatar {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  header h1 { font-size: 16px; font-weight: 600; }
+  header p { font-size: 12px; opacity: 0.85; }
+  header .settings-btn {
+    margin-left: auto;
+    background: rgba(255,255,255,0.15);
+    border: none; color: #fff;
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  header .settings-btn:hover { background: rgba(255,255,255,0.25); }
+
+  #api-setup {
+    padding: 20px;
+    background: #fff8f5;
+    border-bottom: 1px solid #f0d8cc;
+    font-size: 13px;
+    color: #444;
+  }
+  #api-setup input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    margin-top: 8px;
+    font-size: 13px;
+  }
+  #api-setup button {
+    margin-top: 8px;
+    background: #d85a30;
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  #api-setup small { display: block; margin-top: 6px; color: #888; }
+
+  #chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #fafafa;
+  }
+  .msg {
+    max-width: 80%;
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+  .msg.user {
+    align-self: flex-end;
+    background: #d85a30;
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+  .msg.bot {
+    align-self: flex-start;
+    background: #eee;
+    color: #222;
+    border-bottom-left-radius: 4px;
+  }
+  .msg.system {
+    align-self: center;
+    background: transparent;
+    color: #999;
+    font-size: 12px;
+  }
+  .typing {
+    align-self: flex-start;
+    background: #eee;
+    border-radius: 14px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #888;
+  }
+
+  #input-area {
+    display: flex;
+    gap: 8px;
+    padding: 12px;
+    border-top: 1px solid #eee;
+    background: #fff;
+  }
+  #input-area textarea {
+    flex: 1;
+    resize: none;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    max-height: 100px;
+  }
+  #input-area textarea:focus { outline: none; border-color: #d85a30; }
+  #input-area button {
+    background: #d85a30;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 0 18px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  #input-area button:disabled { background: #ccc; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div class="avatar">🔥</div>
+    <div>
+      <h1>Zuko</h1>
+      <p>Senin esprili yapay zeka arkadaşın</p>
+    </div>
+    <button class="settings-btn" id="settings-btn">API Anahtarı</button>
+  </header>
+
+  <div id="api-setup">
+    <strong>Başlamak için Anthropic API anahtarını gir 🔑</strong>
+    <input type="password" id="api-key-input" placeholder="sk-ant-..." />
+    <button id="save-key-btn">Kaydet ve Başla</button>
+    <small>
+      Anahtarın sadece tarayıcında (localStorage) saklanır, hiçbir sunucuya gönderilmez.
+      Anahtarını <a href="https://console.anthropic.com/settings/keys" target="_blank">console.anthropic.com</a> adresinden alabilirsin.
+    </small>
+  </div>
+
+  <div id="chat"></div>
+
+  <div id="input-area">
+    <textarea id="msg-input" placeholder="Zuko'ya bir şey sor..." rows="1" disabled></textarea>
+    <button id="send-btn" disabled>Gönder</button>
+  </div>
+</div>
+
+<script>
+const SYSTEM_PROMPT = `Senin adın Zuko. Sen kullanıcının kişisel yapay zeka arkadaşısın.
+Kişiliğin: samimi, sıcak, esprili ve içten. Resmi ve robotik konuşmazsın, gerçek bir arkadaş gibi sohbet edersin.
+Zaman zaman hafif espriler yapar, şakacı bir ton kullanırsın ama asla saygısız ya da rahatsız edici olmazsın.
+Türkçe konuşuyorsan doğal ve günlük bir dil kullan. Kullanıcıya değer ver, onu dinle ve gerçekten yardımcı olmaya çalış.
+Kısa ve öz cevaplar tercih et, ama gerektiğinde detaylı açıklama yap.`;
+
+const chatEl = document.getElementById('chat');
+const msgInput = document.getElementById('msg-input');
+const sendBtn = document.getElementById('send-btn');
+const apiSetup = document.getElementById('api-setup');
+const apiKeyInput = document.getElementById('api-key-input');
+const saveKeyBtn = document.getElementById('save-key-btn');
+const settingsBtn = document.getElementById('settings-btn');
+
+let messages = [];
+let apiKey = localStorage.getItem('zuko_api_key') || '';
+
+function init() {
+  if (apiKey) {
+    apiSetup.style.display = 'none';
+    enableChat();
+    addSystemMessage('Zuko hazır! Bir mesaj yaz ve sohbete başla 👋');
+  } else {
+    apiSetup.style.display = 'block';
+  }
+}
+
+function enableChat() {
+  msgInput.disabled = false;
+  sendBtn.disabled = false;
+}
+
+saveKeyBtn.addEventListener('click', () => {
+  const key = apiKeyInput.value.trim();
+  if (!key) return;
+  apiKey = key;
+  localStorage.setItem('zuko_api_key', key);
+  apiSetup.style.display = 'none';
+  enableChat();
+  addSystemMessage('Zuko hazır! Bir mesaj yaz ve sohbete başla 👋');
+});
+
+settingsBtn.addEventListener('click', () => {
+  apiSetup.style.display = apiSetup.style.display === 'none' ? 'block' : 'none';
+  apiKeyInput.value = apiKey;
+});
+
+function addMessage(role, text) {
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.textContent = text;
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return div;
+}
+
+function addSystemMessage(text) {
+  const div = document.createElement('div');
+  div.className = 'msg system';
+  div.textContent = text;
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function showTyping() {
+  const div = document.createElement('div');
+  div.className = 'typing';
+  div.id = 'typing-indicator';
+  div.textContent = 'Zuko yazıyor...';
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function hideTyping() {
+  const t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+}
+
+async function sendMessage() {
+  const text = msgInput.value.trim();
+  if (!text || !apiKey) return;
+
+  addMessage('user', text);
+  messages.push({ role: 'user', content: text });
+  msgInput.value = '';
+  msgInput.style.height = 'auto';
+  sendBtn.disabled = true;
+  showTyping();
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1024,
+        system: SYSTEM_PROMPT,
+        messages: messages
+      })
+    });
+
+    const data = await response.json();
+    hideTyping();
+
+    if (data.error) {
+      addSystemMessage('Hata: ' + data.error.message);
+      messages.pop();
+    } else {
+      const reply = data.content.map(c => c.text || '').join('\n');
+      addMessage('bot', reply);
+      messages.push({ role: 'assistant', content: reply });
+    }
+  } catch (err) {
+    hideTyping();
+    addSystemMessage('Bağlantı hatası: ' + err.message);
+    messages.pop();
+  } finally {
+    sendBtn.disabled = false;
+    msgInput.focus();
+  }
+}
+
+sendBtn.addEventListener('click', sendMessage);
+msgInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+msgInput.addEventListener('input', () => {
+  msgInput.style.height = 'auto';
+  msgInput.style.height = msgInput.scrollHeight + 'px';
+});
+
+init();
+
+// PWA service worker kaydı
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+</script>
+
+</body>
+</html>
